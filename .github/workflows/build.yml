@@ -2,7 +2,8 @@ name: Build and push
 
 # On every push to main: run the checks against a PostgreSQL service,
 # with the Elixir, Erlang/OTP and PostgreSQL versions from .tool-versions,
-# build the Docker image, and push it to Amazon ECR. The push authenticates
+# customer pushes build an image; starter publication calls this workflow only
+# after platform integration. Push to Amazon ECR authenticates
 # through GitHub OIDC by assuming the role in the AWS_ROLE_ARN repository
 # variable; there are no long-lived keys. Without AWS_ROLE_ARN the image is
 # built and not pushed, so the checks run anywhere.
@@ -15,6 +16,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      starter-publication:
+        description: Only the starter integration workflow enables starter image publication
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,14 +30,6 @@ env:
   AWS_REGION: ca-central-1
 
 jobs:
-  integration:
-    if: github.repository == 'Mojility/bedrock-system-template' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    permissions:
-      contents: read
-      id-token: write
-    uses: Mojility/bedrock/.github/workflows/integration.yml@main
-    secrets: inherit
-
   # .tool-versions states the toolchain. A service container starts before
   # any step runs, so this job reads the PostgreSQL major for it.
   toolchain:
@@ -176,16 +175,15 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    needs: [quality, release-acceptance, integration]
-    # Customer repositories skip platform integration and retain standalone CI.
-    # Explicit results are required because !cancelled() permits skipped needs.
+    needs: [quality, release-acceptance]
+    # Direct starter runs check the source but cannot publish. The starter-only
+    # caller enables publication after platform integration has succeeded.
     if: >-
       ${{ !cancelled() &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
       needs.quality.result == 'success' &&
       needs.release-acceptance.result == 'success' &&
-      (github.repository == 'Mojility/bedrock-system-template' && needs.integration.result == 'success' ||
-       github.repository != 'Mojility/bedrock-system-template' && needs.integration.result == 'skipped') }}
+      (github.repository != 'Mojility/bedrock-system-template' || inputs.starter-publication) }}
     runs-on: ubuntu-24.04-arm
 
     steps:
