@@ -2,8 +2,19 @@
 
 ## [Unreleased]
 
+### Security
+
+- All dependencies are at their current releases. This closes the published
+  advisories for Bandit, DBConnection, Decimal, Ecto, ExAws, HPAX, IDNA, Mint,
+  Phoenix, Phoenix HTML, Phoenix LiveView, Plug, Plug.Crypto, Postgrex and
+  YamlElixir. Plug 1.21 also lowers the default JSON request body limit from 8 MB
+  to 1 MB; website preview requests were already limited to 512 KiB.
+
 ### Fixed
 
+- Tailwind 0.5.3 fixes `mix assets.setup`. Earlier versions refused GitHub's
+  certificate chain (`max_path_length_reached`), so a build without a cached
+  Tailwind failed.
 - Public customer CI no longer resolves a private platform reusable workflow.
   Starter publication remains gated by shared platform validation in a load-safe,
   starter-only workflow declared in `.bedrock/starter-only.json`.
