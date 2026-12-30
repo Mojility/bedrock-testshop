@@ -41,8 +41,11 @@ from the `Dockerfile` here, in front of one PostgreSQL database.
   `/app/team` lets the owner invite staff and revoke access. Tables: `leads`.
 
 Private photographs are served from this application's Canadian S3 bucket.
-The runtime reads short-lived credentials from `AWS_CREDENTIALS_FILE` on each
-request. The host renews that file. Only explicitly configured proxy addresses
+The runtime takes short-lived credentials from the standard AWS container
+credentials endpoint (`AWS_CONTAINER_CREDENTIALS_FULL_URI`) on a loopback address,
+and keeps them until 30 seconds before they expire. Without that setting it reads
+`AWS_CREDENTIALS_FILE`, which the host renews, on each request. Mail uses the same
+credentials. Only explicitly configured proxy addresses
 may supply the visitor address used by submission rate limits. The health
 endpoint checks both the application and its database. Authenticated previews
 use short-lived, signed photograph links so a draft can include photographs
@@ -138,7 +141,7 @@ all active validation in the nonpublishing shared producer (Bedrock commit
 `78767528c45c0d9412c4cbc90d395c724ed1c5ee`, byte-identified by
 `test/fixtures/integration-producer.yml`). Only inactive Bedrock image publication
 steps/outputs are omitted; integration's exact OTP is aligned to this project's
-existing `29.0.2` pin. When changing the shared producer, deliberately review and
+`29.0.2` pin of that time. When changing the shared producer, deliberately review and
 port its validation changes here; the regression test detects local drift.
 
 The ordinary integration jobs resolve all four sources, check Bedrock/Roost,

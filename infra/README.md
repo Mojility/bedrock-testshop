@@ -67,8 +67,8 @@ migrations. Rehearse restore as a separate operation.
 
 The standalone recipe's database and compute resources are not a complete
 customer exit procedure. Preserve or migrate the customer's private S3 bucket,
-and configure `MEDIA_BUCKET` plus a renewed, application-scoped
-`AWS_CREDENTIALS_FILE` for media reads. The current standalone template does not
+and configure `MEDIA_BUCKET` plus renewed, application-scoped credentials for
+media reads: a container credentials endpoint or `AWS_CREDENTIALS_FILE`. The current standalone template does not
 automatically create that bucket or renewer. Do not silently lose photographs
 or grant fleet permissions to make them load.
 

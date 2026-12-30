@@ -32,7 +32,9 @@ history, commits, screenshots, or shared logs.
 | `DATABASE_URL`, `SECRET_KEY_BASE` | Supply independent production secrets |
 | `PHX_HOST` | Set the public hostname; the code fallback is not a deployment value |
 | `AWS_REGION` | Use `ca-central-1`; another region is rejected |
-| `MEDIA_BUCKET`, `AWS_CREDENTIALS_FILE` | Supply private media storage and scoped renewable credentials |
+| `MEDIA_BUCKET` or `AWS_S3_BUCKET` | Supply private media storage; `MEDIA_BUCKET` wins |
+| `AWS_CONTAINER_CREDENTIALS_FULL_URI`, `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE` | Supply scoped renewable credentials from a loopback HTTP endpoint |
+| `AWS_CREDENTIALS_FILE` | Supply them as a renewed file instead; ignored when the endpoint is set |
 | `MAIL_FROM` | Use a sender verified for Canadian SES |
 | `TRUSTED_PROXY_IPS` | Name exact proxy peers; keep the application port private |
 | `WEBSITE_PREVIEW_SECRET` | Configure only if machine preview is needed; use at least 32 bytes |

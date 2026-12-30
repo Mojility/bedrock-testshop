@@ -80,38 +80,57 @@ defmodule Business.RuntimeIntegrationTest do
     assert json_response(get(conn, "/health/ready"), 200)["runtime_version"] == 1
   end
 
-  test "credential expiry is checked and renewed files are read on the next call" do
-    path = Path.join(System.tmp_dir!(), "runtime-creds-#{System.unique_integer([:positive])}")
-    old = Application.get_env(:business, :aws_credentials_file)
+  test "either credentials source signs mail, and media takes either bucket name" do
+    names =
+      ~w(MAIL_ADAPTER AWS_CREDENTIALS_FILE AWS_CONTAINER_CREDENTIALS_FULL_URI
+         AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE MEDIA_BUCKET AWS_S3_BUCKET
+         DATABASE_URL SECRET_KEY_BASE)
+
+    old = Map.new(names, &{&1, System.get_env(&1)})
 
     on_exit(fn ->
-      File.rm(path)
-      Application.put_env(:business, :aws_credentials_file, old)
+      Enum.each(old, fn {key, value} ->
+        if value, do: System.put_env(key, value), else: System.delete_env(key)
+      end)
     end)
 
-    Application.put_env(:business, :aws_credentials_file, path)
-    assert {:error, :credentials_unavailable} = Business.RuntimeCredentials.read()
+    business = fn settings ->
+      Enum.each(names, &System.delete_env/1)
+      System.put_env("DATABASE_URL", "ecto://synthetic:synthetic@localhost/synthetic")
+      System.put_env("SECRET_KEY_BASE", String.duplicate("synthetic", 8))
+      System.put_env(settings)
 
-    data = %{
-      "AccessKeyId" => "synthetic",
-      "SecretAccessKey" => "synthetic",
-      "SessionToken" => "synthetic",
-      "Expiration" => DateTime.to_iso8601(DateTime.add(DateTime.utc_now(), -60))
+      Config.Reader.read!(Path.expand("../../config/runtime.exs", __DIR__), env: :prod)[:business]
+    end
+
+    none = business.(%{})
+    assert none[Business.Mailer][:adapter] == Swoosh.Adapters.ExAwsAmazonSES
+    assert none[:aws_container_credentials] == nil
+    assert none[:media_bucket] == nil
+
+    file = business.(%{"AWS_CREDENTIALS_FILE" => "/host/file", "MEDIA_BUCKET" => "own"})
+    assert file[Business.Mailer][:adapter] == Business.MailAdapter
+    assert file[:aws_credentials_file] == "/host/file"
+    assert file[:aws_container_credentials] == nil
+    assert file[:media_bucket] == "own"
+
+    container = %{
+      "AWS_CONTAINER_CREDENTIALS_FULL_URI" => "http://127.0.0.1:992/credentials",
+      "AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE" => "/host/token",
+      "AWS_S3_BUCKET" => "standard"
     }
 
-    File.write!(path, Jason.encode!(data))
-    assert {:error, :credentials_unavailable} = Business.RuntimeCredentials.read()
+    config = business.(container)
+    assert config[Business.Mailer][:adapter] == Business.MailAdapter
+    assert config[:media_bucket] == "standard"
 
-    File.write!(
-      path,
-      Jason.encode!(%{
-        data
-        | "Expiration" => DateTime.to_iso8601(DateTime.add(DateTime.utc_now(), 3600))
-      })
-    )
+    assert config[:aws_container_credentials] ==
+             %{uri: "http://127.0.0.1:992/credentials", token_file: "/host/token"}
 
-    assert {:ok, values} = Business.RuntimeCredentials.read()
-    assert values[:region] == "ca-central-1"
+    assert business.(Map.put(container, "MEDIA_BUCKET", "own"))[:media_bucket] == "own"
+
+    assert business.(Map.put(container, "MAIL_ADAPTER", "disabled"))[Business.Mailer][:adapter] ==
+             Business.DisabledMailAdapter
   end
 
   test "production redirects browser HTTP but accepts trusted TLS termination and private readiness" do

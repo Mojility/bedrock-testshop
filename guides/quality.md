@@ -43,7 +43,9 @@ boundaries; the scanner honours those comments with `skip: true`.
 
 - The website reader uses fixed application paths.
 - The credential reader uses an operator-configured path and rejects invalid or
-  expired credentials. No browser request selects that path.
+  expired credentials. No browser request selects that path. The credentials
+  endpoint is also operator configuration, and only plain HTTP to a literal
+  loopback address is accepted.
 - The legacy import reads a file selected through trusted release access.
 - Page and enquiry responses come from the validated HEEx renderer. Tests check
   escaping and rejection of incompatible scenes.

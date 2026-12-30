@@ -180,14 +180,22 @@ end
 
 config :business, :website_preview_secret, System.get_env("WEBSITE_PREVIEW_SECRET")
 
-config :business, :media_bucket, System.get_env("MEDIA_BUCKET")
+config :business, :media_bucket, System.get_env("MEDIA_BUCKET") || System.get_env("AWS_S3_BUCKET")
 config :business, :aws_credentials_file, System.get_env("AWS_CREDENTIALS_FILE")
+
+# The standard AWS container credentials endpoint takes precedence over the file.
+container_credentials =
+  if uri = System.get_env("AWS_CONTAINER_CREDENTIALS_FULL_URI") do
+    %{uri: uri, token_file: System.get_env("AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE")}
+  end
+
+config :business, :aws_container_credentials, container_credentials
 
 config :business,
        :trusted_proxy_ips,
        String.split(System.get_env("TRUSTED_PROXY_IPS") || "", ",", trim: true)
 
-if not is_nil(System.get_env("AWS_CREDENTIALS_FILE")) and
+if (container_credentials || System.get_env("AWS_CREDENTIALS_FILE")) &&
      System.get_env("MAIL_ADAPTER") not in ["logger", "disabled"] do
   config :business, Business.Mailer, adapter: Business.MailAdapter
 end
@@ -243,6 +251,7 @@ if System.get_env("CUSTOMER_EXPLORATION") == "true" do
   config :business, Business.Mailer, adapter: Business.DisabledMailAdapter
   config :business, :lead_notifications, false
   config :business, :aws_credentials_file, nil
+  config :business, :aws_container_credentials, nil
   config :business, :media_bucket, nil
   config :business, :dns_cluster_query, nil
   config :ex_aws, access_key_id: [], secret_access_key: []

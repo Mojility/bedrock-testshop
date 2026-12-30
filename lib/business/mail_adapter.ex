@@ -4,8 +4,10 @@ defmodule Business.MailAdapter do
 
   alias Swoosh.Adapters.AmazonSES
 
-  def deliver(email, _config) do
-    with {:ok, credentials} <- Business.RuntimeCredentials.read() do
+  def deliver(email, config) do
+    credentials = Keyword.get(config, :credentials, &Business.RuntimeCredentials.read/0)
+
+    with {:ok, credentials} <- credentials.() do
       email = Swoosh.Email.put_provider_option(email, :security_token, credentials[:token])
 
       AmazonSES.deliver(email,

@@ -37,7 +37,7 @@ flowchart LR
   App -->|Validated scene and components| Files[Application release files]
   App -->|Scoped signed requests| Media[(Private S3 media in Canada)]
   App -->|Magic links and notifications| SES[SES in ca-central-1]
-  App -->|Read current credentials| Creds[Protected renewed credential file]
+  App -->|Read current credentials| Creds[Loopback credentials endpoint or renewed file]
 ```
 
 Public browser routes use CSRF protection and browser security headers.

@@ -87,8 +87,9 @@ The release reads these at start (`config/runtime.exs`):
 | `MAIL_FROM`              | no                 | Sender address for email, optionally `Name <address>`. Default `noreply@$PHX_HOST`. |
 | `AWS_REGION`             | no                 | Region for Amazon SES. Default `ca-central-1`.                                      |
 | `BUSINESS_NAME`          | no                 | Overrides the business's name from `priv/business.json` or legacy configuration.    |
-| `MEDIA_BUCKET`           | for photos         | This customer's private Canadian S3 bucket.                                         |
-| `AWS_CREDENTIALS_FILE`   | hosted             | Read-only, atomically renewed customer AWS credentials.                             |
+| `MEDIA_BUCKET`           | for photos         | This customer's private Canadian S3 bucket. `AWS_S3_BUCKET` is used when this is not set. |
+| `AWS_CONTAINER_CREDENTIALS_FULL_URI`, `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE` | hosted | Standard AWS container credentials: an endpoint on a literal loopback address over HTTP, and the file with its token. |
+| `AWS_CREDENTIALS_FILE`   | hosted, without the endpoint | Read-only, atomically renewed customer AWS credentials.                   |
 | `TRUSTED_PROXY_IPS`      | behind a proxy     | Comma-separated trusted proxy peer addresses.                                       |
 | `WEBSITE_PREVIEW_SECRET` | for remote preview | Separate machine credential, at least 32 bytes.                                     |
 | `LEAD_NOTIFICATIONS`     | no                 | Set `false` for isolated rehearsals.                                                |
@@ -114,8 +115,12 @@ names and legacy overrides. It uses a unique disposable database and disables
 outbound mail through the test configuration. The current Bedrock producer still
 requires the change recorded in [owner journey findings](docs/owner-journey-findings.md).
 
-Hosted media and mail read renewable customer-scoped credentials from
-`AWS_CREDENTIALS_FILE`. The host renews that read-only file. Standalone mail can
+Hosted media and mail use renewable customer-scoped credentials. When
+`AWS_CONTAINER_CREDENTIALS_FULL_URI` is set, they come from that endpoint and are
+kept in memory until 30 seconds before they expire. Otherwise they come from
+`AWS_CREDENTIALS_FILE`, a read-only file that the host renews. A failed source
+never falls back to the other one. Both uses need permission: reading the media
+bucket, and sending mail through SES. Standalone mail can
 use the application's instance role; hosted containers receive no host metadata
 or fleet permissions. Runtime configuration refuses any AWS region other than
 ca-central-1. SES sandbox restrictions must be resolved in Canada.

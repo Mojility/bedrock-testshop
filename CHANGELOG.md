@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Private photographs and mail can use the standard AWS container credentials
+  endpoint (`AWS_CONTAINER_CREDENTIALS_FULL_URI` and
+  `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE`) on a loopback address. Credentials
+  are kept until 30 seconds before they expire. `AWS_CREDENTIALS_FILE` continues to
+  work and is used when the endpoint is not set, so this version also runs on the
+  earlier host.
+- `AWS_S3_BUCKET` names the media bucket when `MEDIA_BUCKET` is not set.
+
 ### Security
 
 - All dependencies are at their current releases. This closes the published
