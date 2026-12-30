@@ -148,6 +148,15 @@ an Amazon ECR repository. Pushing needs two repository variables:
 Without `AWS_ROLE_ARN`, the workflow still checks and builds; it skips the
 push and says so in the run summary.
 
+## Publish a version for Roost
+
+Push a tag such as `v1.0.0`. `.github/workflows/release.yml` tests the tagged
+source, builds a native ARM64 release without a container, and publishes it as a
+GitHub Release with the files that Roost reads. Give the tag a hyphen, such as
+`v1.1.0-rc.1`, for a pre-release. In Roost, open this system and look under
+**Versions**. A published version changes nothing until a person chooses it there.
+Publish a new version instead of replacing the files of an old one.
+
 ## Layout
 
 ```text

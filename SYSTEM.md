@@ -60,6 +60,12 @@ Bedrock verifies the build and rehearses it against a private database copy in
 Canada. Roost runs `/app/bin/migrate` before `/app/bin/server`; the server does
 not repeat migrations on restart. Caddy terminates TLS.
 
+A version tag (`v*`) starts `.github/workflows/release.yml`. It tests the source
+and publishes a native ARM64 release as a GitHub Release, with no container and no
+hosting credentials. Roost lists that release as a version, and runs
+`Business.Release.migrate()` once before it starts it. The two paths are separate:
+the image path remains for the earlier host.
+
 `.tool-versions` states the Elixir, Erlang/OTP and PostgreSQL versions. CI
 reads it, and the `Dockerfile` defaults must match it. Bedrock keeps them and
 the dependencies current by dispatching `.github/workflows/maintenance.yml`,

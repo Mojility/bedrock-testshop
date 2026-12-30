@@ -1,0 +1,75 @@
+name: Release
+
+# On a version tag such as v1.0.0: test the tagged source, build a native ARM64
+# release, and publish it as a GitHub Release. Roost lists that release as a
+# version; a person chooses there when it goes live. This workflow deploys
+# nothing and holds no hosting credentials. build.yml still builds the image of
+# the earlier host.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    env:
+      MIX_ENV: test
+      PGHOST: 127.0.0.1
+      PGPORT: "55432"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      # A cluster of this job's own, at the major version in .tool-versions.
+      - name: Start PostgreSQL
+        run: |
+          major=$(awk '$1 == "postgres" { print $2 }' .tool-versions)
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y "postgresql-$major"
+          bin="/usr/lib/postgresql/$major/bin"
+          "$bin/initdb" --pgdata "$RUNNER_TEMP/postgres" --username postgres --auth trust
+          "$bin/pg_ctl" --pgdata "$RUNNER_TEMP/postgres" --log "$RUNNER_TEMP/postgres.log" \
+            --options "-p $PGPORT -c listen_addresses=$PGHOST -c unix_socket_directories=$RUNNER_TEMP" \
+            --wait start
+      - run: mix deps.get
+      - run: mix format --check-formatted
+      - run: mix compile --warnings-as-errors
+      - run: mix test
+
+  release:
+    needs: test
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      MIX_ENV: prod
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          version-file: .tool-versions
+          version-type: strict
+      - run: mix deps.get --only prod
+      - run: mix compile
+      - run: mix assets.setup
+      - run: mix assets.deploy
+      - run: mix release
+      - uses: Mojility/roost-phoenix-release/pack@27046d720ce8c81c8e73a6f5fe86878fe92d6b59
+        id: pack
+      - uses: Mojility/roost-phoenix-release/publish@27046d720ce8c81c8e73a6f5fe86878fe92d6b59
+        with:
+          dir: ${{ steps.pack.outputs.dir }}

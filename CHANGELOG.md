@@ -4,6 +4,9 @@
 
 ### Added
 
+- A version tag such as `v1.0.0` publishes a native ARM64 release as a GitHub
+  Release, after tests (`.github/workflows/release.yml`). Roost can run it. It
+  goes live only when a person chooses it there.
 - Private photographs and mail can use the standard AWS container credentials
   endpoint (`AWS_CONTAINER_CREDENTIALS_FULL_URI` and
   `AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE`) on a loopback address. Credentials

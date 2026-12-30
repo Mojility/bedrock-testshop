@@ -105,6 +105,10 @@ Bedrock generation and any reset must remove every listed repository-relative
 file. Until that producer change lands, excluded workflows must still load and
 skip safely in public customer copies. See `SYSTEM.md` for the current graph.
 
+`release.yml` publishes a native ARM64 release for each `v*` tag, for Roost. It uses
+only the public `Mojility/roost-phoenix-release` actions, pinned to a commit. Keep
+it free of containers, hosting credentials and deployment steps.
+
 The first owner is created through trusted deployment access. Public account
 bootstrap and registration remain disabled. Bedrock users and customer staff
 have separate identities and sessions. Historical lead imports preserve source

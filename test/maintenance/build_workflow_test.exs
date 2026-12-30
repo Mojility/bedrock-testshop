@@ -10,6 +10,9 @@ defmodule BuildWorkflowTest do
   @producer Path.expand("../fixtures/integration-producer.yml", __DIR__)
   # Bedrock 78767528c45c0d9412c4cbc90d395c724ed1c5ee, unchanged workflow bytes.
   @producer_sha256 "da1dac5fe25a61dbd0096f988269c58ab36d71458f7afb02f16258e34d8b4a06"
+  @release Path.expand("../../.github/workflows/release.yml", __DIR__)
+  # Public actions, so they also load in a repository without private access.
+  @release_actions ~w(Mojility/roost-phoenix-release/pack Mojility/roost-phoenix-release/publish)
   @starter "Mojility/bedrock-system-template"
   @customer "Mojility/synthetic-electrical-service"
   @results ~w(success failure cancelled skipped)
@@ -30,9 +33,27 @@ defmodule BuildWorkflowTest do
 
     for path <- Path.wildcard(".github/workflows/*.{yml,yaml}"), path not in excluded do
       for [_, repository] <- Regex.scan(~r/uses:\s*["']?(Mojility\/[^\s@"']+)/i, File.read!(path)) do
-        assert repository == @starter or String.starts_with?(repository, @starter <> "/"),
+        assert repository in [@starter | @release_actions] or
+                 String.starts_with?(repository, @starter <> "/"),
                "#{path} resolves a platform resource before job guards: #{repository}"
       end
+    end
+  end
+
+  test "a version tag publishes a tested release and nothing that can deploy it" do
+    release = YamlElixir.read_from_file!(@release)
+    assert release["on"] == %{"push" => %{"tags" => ["v*"]}}
+    assert release["permissions"] == %{"contents" => "read"}
+    assert Map.keys(release["jobs"]) == ["release", "test"]
+
+    job = release["jobs"]["release"]
+    assert job["needs"] == "test"
+    refute Map.has_key?(job, "if")
+    assert job["permissions"] == %{"contents" => "write"}
+    refute File.read!(@release) =~ ~r/secrets\.|docker|id-token/i
+
+    for %{"uses" => uses} <- Enum.flat_map(Map.values(release["jobs"]), & &1["steps"]) do
+      assert uses =~ ~r/@[0-9a-f]{40}\z/
     end
   end
 
@@ -46,7 +67,8 @@ defmodule BuildWorkflowTest do
 
     # A guard cannot protect a private uses reference, including in excluded files.
     for path <- Path.wildcard(".github/workflows/*.{yml,yaml}") do
-      refute File.read!(path) =~ ~r/uses:\s*["']?Mojility\/(?!bedrock-system-template(?:\/|@))/i
+      refute File.read!(path) =~
+               ~r/uses:\s*["']?Mojility\/(?!bedrock-system-template(?:\/|@)|roost-phoenix-release\/(?:pack|publish)@)/i
     end
 
     refute Map.has_key?(workflow["jobs"], "integration")
