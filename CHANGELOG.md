@@ -10,6 +10,11 @@
   YamlElixir. Plug 1.21 also lowers the default JSON request body limit from 8 MB
   to 1 MB; website preview requests were already limited to 512 KiB.
 
+### Changed
+
+- The toolchain is Elixir 1.20.5 on Erlang/OTP 29.2, and the image builds on
+  Debian trixie-20261218.
+
 ### Fixed
 
 - Tailwind 0.5.3 fixes `mix assets.setup`. Earlier versions refused GitHub's
