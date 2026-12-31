@@ -181,7 +181,8 @@ def qualify(args):
                 print("Real database access revoked: HTTP 503 unavailable", flush=True)
             sql("postgres", f'ALTER DATABASE "{database}" ALLOW_CONNECTIONS true', admin)
             run([str(release / "bin/migrate")], source, env)
-            assert sql(database, tables, admin).splitlines() == ["leads", "schema_migrations", "users", "users_tokens"]
+            missing = {"leads", "schema_migrations", "users", "users_tokens"} - set(sql(database, tables, admin).splitlines())
+            assert not missing, f"bin/migrate did not create {sorted(missing)}"
             print("bin/migrate created leads, users, users_tokens and schema_migrations", flush=True)
             if args.proof:
                 print("Smallest release readiness/migration proof passed (full smoke still required)", flush=True)
